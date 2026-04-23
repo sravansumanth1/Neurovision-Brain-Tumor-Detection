@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend:/app
+      # Map the model file so it persists/updates if trained outside or inside
+      - ./backend/model:/app/model
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    # Nginx config might be needed for SPA but this is simple static
+
+  # Optional: Training service (run once)
+  # training:
+  #   build: ./backend # Reuses backend environment which has tensorflow
+  #   volumes:
+  #     - ./backend:/app/backend
+  #     - ./training:/app/training
+  #     - ../dataset:/dataset # Assumes dataset is one level up relative to project root
+  #   command: python /app/training/train_model.py

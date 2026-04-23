@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NeuroScan — Dashboard</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    /* ── UPLOAD ── */
+    .upload-zone {
+      border: 2px dashed var(--border2); border-radius: var(--r-lg);
+      min-height: 200px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      cursor: pointer; text-align: center; transition: all 0.3s;
+      position: relative; overflow: hidden; padding: 2rem;
+    }
+    .upload-zone:hover, .upload-zone.dragover { border-color: var(--cyan); background: rgba(6,182,212,0.04); }
+    .upload-zone.has-file { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.02); }
+    .upload-scan-line { position: absolute; top:0;left:0;right:0;height:2px; background:linear-gradient(90deg,transparent,var(--cyan),transparent); animation: sweep 2.5s ease-in-out infinite; opacity:0; transition:opacity 0.3s; }
+    .upload-zone.has-file .upload-scan-line, .upload-zone.dragover .upload-scan-line { opacity:1; }
+    @keyframes sweep{0%{top:0;opacity:0;}8%{opacity:1;}92%{opacity:1;}100%{top:100%;opacity:0;}}
+    .upload-icon-box { width:52px;height:52px;border-radius:var(--r-md);border:1px solid var(--border2);background:var(--bg-card2);display:flex;align-items:center;justify-content:center;transition:all 0.3s; }
+    .upload-zone:hover .upload-icon-box { border-color:var(--cyan);background:rgba(6,182,212,0.1); }
+    .upload-icon-box svg { width:22px;height:22px;color:var(--text3);transition:color 0.3s; }
+    .upload-zone:hover .upload-icon-box svg { color:var(--cyan); }
+    .upload-main-text { font-size:0.9rem;font-weight:600;color:var(--text); }
+    .upload-sub-text  { font-size:0.78rem;color:var(--text3); }
+    .upload-tags { display:flex;gap:6px;margin-top:4px; }
+    .upload-tag { font-family:var(--font-mono);font-size:0.62rem;color:var(--text3);padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg-card2); }
+
+    /* ── FILE PREVIEW ── */
+    .file-preview { display:none;align-items:center;gap:12px;padding:10px 14px;margin-top:10px;background:rgba(52,211,153,0.05);border:1px solid rgba(52,211,153,0.2);border-radius:var(--r-md); }
+    .file-preview.show { display:flex; }
+    .preview-thumb { width:44px;height:44px;border-radius:8px;object-fit:cover;border:1px solid var(--border2); }
+    .preview-info { flex:1;min-width:0; }
+    .preview-name { font-size:0.83rem;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .preview-meta { font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-top:2px; }
+    .preview-remove { width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);cursor:pointer;color:var(--danger);font-size:15px;line-height:1;transition:all 0.2s; }
+    .preview-remove:hover { background:rgba(248,113,113,0.2); }
+
+    /* ── MODE CHIPS ── */
+    .mode-row { display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem; }
+    .mode-chip { display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;border:1px solid var(--border2);background:var(--bg-card2);color:var(--text2);cursor:pointer;font-size:0.75rem;font-weight:500;transition:all 0.2s; }
+    .mode-chip.active { border-color:var(--cyan);background:rgba(6,182,212,0.1);color:var(--cyan); }
+    .mode-chip svg { width:12px;height:12px; }
+
+    /* ── LOADING ── */
+    .analysis-loading { display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:2.5rem 1rem;text-align:center; }
+    .neural-ring-loader { position:relative;width:70px;height:70px; }
+    .nrl-ring { position:absolute;inset:0;border-radius:50%;border:2px solid transparent;animation:spin 1.2s linear infinite; }
+    .nrl-ring:nth-child(1){border-top-color:var(--cyan);}
+    .nrl-ring:nth-child(2){inset:8px;border-top-color:var(--blue3);animation-delay:-0.3s;animation-duration:0.9s;}
+    .nrl-ring:nth-child(3){inset:16px;border-top-color:var(--info);animation-delay:-0.15s;animation-duration:0.7s;}
+    .nrl-core{position:absolute;inset:28px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue3));animation:pulse-core 1s ease-in-out infinite alternate;}
+    @keyframes pulse-core{from{opacity:0.5;}to{opacity:1;}}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .loading-stage-text { font-family:var(--font-mono);font-size:0.72rem;color:var(--cyan); }
+    .loading-prog-wrap { width:200px; }
+    .loading-prog-track { height:3px;background:rgba(6,182,212,0.1);border-radius:2px;overflow:hidden; }
+    .loading-prog-fill { height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue3));width:0;transition:width 0.4s ease;border-radius:2px; }
+    .loading-step-label { font-size:0.7rem;color:var(--text3);margin-top:6px; }
+
+    /* ── RESULT ── */
+    .result-section { display:none; }
+    .scan-preview-box { position:relative;width:100%;aspect-ratio:1;max-height:240px;background:#000;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border2);margin-bottom:1.2rem; }
+    .scan-preview-box img { width:100%;height:100%;object-fit:contain; }
+    .scan-preview-box canvas { position:absolute;inset:0;width:100%;height:100%; }
+    .scan-preview-box .scan-grid-ov { position:absolute;inset:0;background-image:linear-gradient(rgba(6,182,212,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(6,182,212,0.06) 1px,transparent 1px);background-size:28px 28px;pointer-events:none; }
+    .scan-preview-box .scan-sweep-ov { position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 10px var(--cyan);animation:sweep 2.5s ease-in-out infinite; }
+    .scan-badge-ov { position:absolute;top:8px;right:8px;font-family:var(--font-mono);font-size:0.58rem;color:var(--cyan);background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.3);border-radius:4px;padding:2px 8px;letter-spacing:0.08em; }
+    .heatmap-toggle-row { display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap; }
+
+    /* ── DIAGNOSIS CARD ── */
+    .diag-card { border-radius:var(--r-md);padding:1.2rem;margin-bottom:1rem;position:relative;overflow:hidden; }
+    .diag-card.tumor    { background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.22); }
+    .diag-card.no-tumor { background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.22); }
+    .diag-top { display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px; }
+    .diag-label { font-family:var(--font-mono);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:4px; }
+    .diag-main { font-family:var(--font-display);font-size:1.45rem;font-weight:800;letter-spacing:-0.02em;line-height:1.1; }
+    .diag-card.tumor    .diag-main  { color:var(--danger); }
+    .diag-card.no-tumor .diag-main  { color:var(--success); }
+    .diag-conf-badge { font-family:var(--font-display);font-size:1.8rem;font-weight:800; }
+    .diag-card.tumor    .diag-conf-badge { color:var(--danger); }
+    .diag-card.no-tumor .diag-conf-badge { color:var(--success); }
+
+    /* ── BREAKDOWN ── */
+    .breakdown-row { display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border); }
+    .breakdown-row:last-child { border:none; }
+    .bd-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+    .bd-name { font-size:0.82rem;color:var(--text2);flex:1; }
+    .bd-bar-track { width:80px;height:5px;background:rgba(6,182,212,0.1);border-radius:3px;overflow:hidden; }
+    .bd-bar-fill { height:100%;border-radius:3px;width:0;transition:width 1s cubic-bezier(0.22,1,0.36,1); }
+    .bd-pct { font-family:var(--font-mono);font-size:0.72rem;color:var(--text);min-width:36px;text-align:right; }
+
+    /* ── METRICS ── */
+    .metrics-mini { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:1rem; }
+    .metric-mini { background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px; }
+    .metric-mini-lbl { font-family:var(--font-mono);font-size:0.58rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);margin-bottom:3px; }
+    .metric-mini-val { font-family:var(--font-display);font-size:1rem;font-weight:700; }
+
+    /* ── ACTION BUTTONS ── */
+    .action-row { display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem; }
+
+    /* ── HISTORY TABLE ── */
+    .history-section { }
+    .empty-history { text-align:center;padding:3rem 1rem;color:var(--text3);font-size:0.85rem; }
+
+    /* ── CHARTS ── */
+    .chart-box { height:220px;position:relative; }
+
+    /* ── DISCLAIMER ── */
+    .disclaimer { display:flex;gap:8px;align-items:flex-start;background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.18);border-radius:var(--r-sm);padding:10px 12px;font-size:0.75rem;color:var(--text2);line-height:1.6;margin-top:1rem; }
+    .disclaimer svg { width:13px;height:13px;color:var(--warning);flex-shrink:0;margin-top:2px; }
+
+    /* ── CIRCULAR CONF ── */
+    .circ-conf-wrap { display:flex;align-items:center;gap:16px;margin-bottom:12px; }
+  </style>
+</head>
+<body>
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div>
+    Neuro<span class="accent">Scan</span>
+  </a>
+  <div class="navbar-nav">
+    <a href="dashboard.html" class="active">Scan</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+  <div class="navbar-right">
+    <button class="menu-toggle" id="menu-toggle">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="status-pill"><div class="dot"></div> Model Active</div>
+    <div id="user-avatar" style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#0369a1,#06b6d4);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.72rem;font-weight:800;color:#fff;cursor:pointer;" title="Logout">??</div>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="dashboard-wrap">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <a class="sidebar-item active" href="dashboard.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Analyze Scan
+      </a>
+      <button class="sidebar-item" id="sidebar-history-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Scan History
+        <span class="badge badge-cyan" id="history-count-badge">0</span>
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Reports</div>
+      <button class="sidebar-item" id="sidebar-pdf-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Download PDF
+      </button>
+      <button class="sidebar-item" id="sidebar-voice-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        Voice Explain
+      </button>
+    </div>
+    <div class="sidebar-section" style="margin-top:auto;padding-top:1rem;border-top:1px solid var(--border);">
+      <div class="sidebar-label" id="sidebar-user-name">User</div>
+      <button class="sidebar-item" onclick="Auth.logout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dashboard-main">
+    <!-- PAGE HEADER -->
+    <div class="page-header">
+      <h2>MRI Analysis</h2>
+      <p>Upload a brain MRI scan for AI-powered tumor detection</p>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-grid" id="stats-row">
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Total Scans</div><div class="stat-value cyan" id="stat-total">0</div><div class="stat-sub">all time</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Tumor Detected</div><div class="stat-value red" id="stat-tumor">0</div><div class="stat-sub">positive cases</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Clear Scans</div><div class="stat-value green" id="stat-clear">0</div><div class="stat-sub">no tumor found</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Avg Confidence</div><div class="stat-value" id="stat-conf" style="color:var(--info)">—</div><div class="stat-sub">model certainty</div></div>
+    </div>
+
+    <!-- WORKSPACE GRID -->
+    <div class="content-grid grid-2">
+
+      <!-- LEFT: Upload + Result -->
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+
+        <!-- Upload Panel -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title"><div class="panel-dot"></div> Input · MRI Scan</div>
+            <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text3);">PNG · JPG · max 10MB</span>
+          </div>
+          <div class="panel-body">
+            <div class="mode-row">
+              <div class="mode-chip active" data-mode="standard">⚡ Standard</div>
+              <div class="mode-chip" data-mode="enhanced">⭐ Enhanced</div>
+              <div class="mode-chip" data-mode="deep">🔬 Deep Scan</div>
+            </div>
+
+            <div id="drop-zone" class="upload-zone">
+              <div class="upload-scan-line"></div>
+              <input type="file" id="file-input" accept="image/png,image/jpeg,image/jpg"/>
+              <div class="upload-icon-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="upload-main-text">Drop MRI scan here</div>
+              <div class="upload-sub-text">or click to browse files</div>
+              <div class="upload-tags"><span class="upload-tag">PNG</span><span class="upload-tag">JPG</span><span class="upload-tag">Max 10MB</span></div>
+            </div>
+
+            <div class="file-preview" id="file-preview">
+              <img class="preview-thumb" id="preview-thumb" src="" alt=""/>
+              <div class="preview-info">
+                <div class="preview-name" id="preview-filename">—</div>
+                <div class="preview-meta" id="preview-meta">—</div>
+              </div>
+              <div class="preview-remove" id="preview-remove">×</div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;gap:8px;">
+              <button class="btn btn-primary btn-full" id="analyze-btn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Run Neural Analysis
+              </button>
+            </div>
+
+            <div class="disclaimer" style="margin-top:10px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+              Research use only. Not a substitute for professional diagnosis.
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts panel -->
+        <div class="panel" id="charts-panel">
+          <div class="panel-header">
+            <div class="panel-title"><div class="panel-dot"></div> Analytics</div>
+          </div>
+          <div class="panel-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+              <div>
+                <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Class Distribution</div>
+                <div class="chart-box"><canvas id="chart-donut"></canvas></div>
+              </div>
+              <div>
+                <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Scan Volume (7d)</div>
+                <div class="chart-box"><canvas id="chart-line"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Result panel -->
+      <div class="panel" style="min-height:400px;">
+        <div class="panel-header">
+          <div class="panel-title">
+            <div class="panel-dot" id="result-panel-dot" style="background:var(--text3);box-shadow:none;"></div>
+            Analysis Result
+          </div>
+          <span id="result-timestamp" style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text3);">—</span>
+        </div>
+        <div class="panel-body">
+
+          <!-- Empty -->
+          <div id="result-empty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:3rem 1rem;text-align:center;">
+            <div style="width:68px;height:68px;border-radius:50%;border:2px dashed var(--border2);display:flex;align-items:center;justify-content:center;color:var(--text3);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+            </div>
+            <div style="font-size:0.88rem;color:var(--text2);font-weight:500;">No scan analyzed yet</div>
+            <div style="font-size:0.75rem;color:var(--text3);max-width:200px;line-height:1.6;">Upload an MRI and run analysis to view results here.</div>
+          </div>
+
+          <!-- Loading -->
+          <div id="result-loading" class="analysis-loading">
+            <div class="neural-ring-loader">
+              <div class="nrl-ring"></div><div class="nrl-ring"></div><div class="nrl-ring"></div>
+              <div class="nrl-core"></div>
+            </div>
+            <div class="loading-stage-text" id="loading-stage">Initializing…</div>
+            <div class="loading-prog-wrap">
+              <div class="loading-prog-track"><div class="loading-prog-fill" id="loading-fill"></div></div>
+              <div class="loading-step-label" id="loading-step">Please wait</div>
+            </div>
+          </div>
+
+          <!-- Result -->
+          <div id="result-display" class="result-section">
+            <div class="scan-preview-box">
+              <img id="scan-img" src="" alt="Scan"/>
+              <canvas id="heatmap-canvas"></canvas>
+              <div class="scan-grid-ov"></div>
+              <div class="scan-sweep-ov" id="scan-sweep-anim"></div>
+              <div class="scan-badge-ov">MRI · T1</div>
+            </div>
+
+            <div class="heatmap-toggle-row">
+              <button class="btn btn-outline btn-sm" id="toggle-heatmap">🔥 Show Grad-CAM</button>
+              <button class="voice-btn" id="voice-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/></svg>
+                <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
+                Voice Explain
+              </button>
+            </div>
+
+            <div id="diag-card" class="diag-card">
+              <div class="diag-top">
+                <div>
+                  <div class="diag-label">Primary Diagnosis</div>
+                  <div id="diag-main" class="diag-main">—</div>
+                </div>
+                <div id="diag-conf-badge" class="diag-conf-badge">—</div>
+              </div>
+              <div class="progress-wrap">
+                <div class="progress-header">
+                  <span class="progress-label">Confidence</span>
+                  <span class="progress-pct" id="diag-conf-pct">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="diag-conf-bar"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:0.5rem;">
+              <div style="font-family:var(--font-mono);font-size:0.6rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                Confidence Breakdown
+                <span style="flex:1;height:1px;background:var(--border);display:block;"></span>
+              </div>
+              <div id="breakdown-list"></div>
+            </div>
+
+            <div class="metrics-mini">
+              <div class="metric-mini"><div class="metric-mini-lbl">Scan Mode</div><div class="metric-mini-val" id="metric-mode">—</div></div>
+              <div class="metric-mini"><div class="metric-mini-lbl">Inference Time</div><div class="metric-mini-val" id="metric-time">—</div></div>
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn-outline btn-sm" id="pdf-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Download PDF
+              </button>
+              <button class="btn btn-ghost btn-sm" id="new-scan-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>
+                New Scan
+              </button>
+            </div>
+
+            <div class="disclaimer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+              AI result only. Consult a certified neuroradiologist for clinical diagnosis.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="panel" style="margin-top:1.5rem;" id="history-panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="panel-dot"></div> Scan History</div>
+        <button class="btn btn-ghost btn-sm" id="clear-history-btn">Clear All</button>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div id="history-empty" class="empty-history">No scans yet. Analyze your first MRI scan above.</div>
+        <table class="data-table" id="history-table" style="display:none;">
+          <thead><tr>
+            <th>#</th><th>File</th><th>Diagnosis</th><th>Confidence</th><th>Mode</th><th>Time</th><th>Date</th>
+          </tr></thead>
+          <tbody id="history-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const user = Auth.requireAuth();
+  if (!user) return;
+
+  // ── Fill user info ──
+  document.getElementById('user-avatar').textContent = user.avatar || user.name[0];
+  document.getElementById('user-avatar').title = `${user.name} · Click to logout`;
+  document.getElementById('user-avatar').onclick = () => Auth.logout();
+  document.getElementById('sidebar-user-name').textContent = user.name;
+
+  // ── Mobile sidebar ──
+  document.getElementById('menu-toggle').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+
+  // ── State ──
+  let currentFile = null;
+  let currentResult = null;
+  let scanDataURL = null;
+  let heatmapActive = false;
+  let scanMode = 'standard';
+  let chartDonut = null, chartLine = null;
+
+  // ── Mode chips ──
+  document.querySelectorAll('.mode-chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.mode-chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      scanMode = c.dataset.mode;
+    });
+  });
+
+  // ── Upload ──
+  const dropZone    = document.getElementById('drop-zone');
+  const fileInput   = document.getElementById('file-input');
+  const filePreview = document.getElementById('file-preview');
+  const analyzeBtn  = document.getElementById('analyze-btn');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+  fileInput.addEventListener('change', () => { if(fileInput.files[0]) handleFile(fileInput.files[0]); });
+  document.getElementById('preview-remove').onclick = clearFile;
+
+  function handleFile(file) {
+    const valid = ['image/png','image/jpeg','image/jpg'];
+    if (!valid.includes(file.type)) { Toast.error('Invalid file type. Use PNG or JPG.'); return; }
+    if (file.size > 10*1024*1024) { Toast.error('File too large (max 10MB).'); return; }
+    currentFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+      scanDataURL = e.target.result;
+      document.getElementById('preview-thumb').src = scanDataURL;
+      document.getElementById('preview-filename').textContent = file.name;
+      document.getElementById('preview-meta').textContent = fmtBytes(file.size) + ' · Ready to analyze';
+      filePreview.classList.add('show');
+      dropZone.classList.add('has-file');
+      analyzeBtn.removeAttribute('disabled');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearFile() {
+    currentFile = null; scanDataURL = null;
+    fileInput.value = '';
+    filePreview.classList.remove('show');
+    dropZone.classList.remove('has-file');
+    analyzeBtn.setAttribute('disabled','true');
+  }
+
+  // ── Analyze ──
+  analyzeBtn.addEventListener('click', async () => {
+    if (!currentFile) return;
+    analyzeBtn.disabled = true;
+    showPanel('loading');
+
+    try {
+      const result = await Inference.run(currentFile, scanMode, (label, pct) => {
+        document.getElementById('loading-stage').textContent = label;
+        document.getElementById('loading-fill').style.width = pct + '%';
+        document.getElementById('loading-step').textContent = pct + '% complete';
+      });
+
+      currentResult = result;
+      renderResult(result);
+      showPanel('result');
+
+      // Save to history
+      History.save({ ...result, fileName: currentFile.name, confidence: result.confidence });
+      refreshStats();
+      refreshHistory();
+      refreshCharts();
+
+    } catch(e) {
+      Toast.error('Analysis failed: ' + e.message);
+      showPanel('empty');
+    }
+    analyzeBtn.disabled = false;
+  });
+
+  // ── Render Result ──
+  function renderResult(r) {
+    const conf = Math.round(r.confidence * 100);
+    const scanImg = document.getElementById('scan-img');
+    scanImg.src = scanDataURL;
+
+    // Reset heatmap
+    heatmapActive = false;
+    const canvas = document.getElementById('heatmap-canvas');
+    canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+    canvas.style.opacity = '0';
+    document.getElementById('toggle-heatmap').textContent = '🔥 Show Grad-CAM';
+
+    // Diagnosis card
+    const card = document.getElementById('diag-card');
+    card.className = 'diag-card ' + (r.hasTumor ? 'tumor' : 'no-tumor');
+    document.getElementById('diag-main').textContent = r.hasTumor ? r.diagClass + ' Detected' : 'No Tumor Found';
+    document.getElementById('diag-conf-badge').textContent = conf + '%';
+    document.getElementById('diag-conf-pct').textContent = conf + '%';
+
+    const bar = document.getElementById('diag-conf-bar');
+    bar.className = 'progress-fill ' + (r.hasTumor ? 'danger' : 'success');
+    requestAnimationFrame(() => setTimeout(() => { bar.style.width = conf + '%'; }, 80));
+
+    // Breakdown
+    const bList = document.getElementById('breakdown-list');
+    const classes = ['Glioma','Meningioma','Pituitary','No Tumor'];
+    const colors  = ['#f87171','#fbbf24','#818cf8','#34d399'];
+    const probabilityValues = Array.isArray(r.probabilities)
+      ? r.probabilities
+      : classes.map(label => {
+          const keyMap = {
+            Glioma: ['Glioma', 'Glioma Tumor', 'glioma'],
+            Meningioma: ['Meningioma', 'Meningioma Tumor', 'meningioma'],
+            Pituitary: ['Pituitary', 'Pituitary Tumor', 'pituitary'],
+            'No Tumor': ['No Tumor', 'no_tumor', 'No Tumor Found']
+          };
+          const keys = keyMap[label] || [label];
+          const matchedKey = keys.find(key => r.probabilities && Object.prototype.hasOwnProperty.call(r.probabilities, key));
+          const value = matchedKey ? Number(r.probabilities[matchedKey]) : 0;
+          return Number.isFinite(value) ? (value > 1 ? value / 100 : value) : 0;
+        });
+    const sorted  = probabilityValues.map((p,i) => ({p,i})).sort((a,b) => b.p - a.p);
+    bList.innerHTML = sorted.map(({p,i}) => {
+      const pct = Math.round(p * 100);
+      return `<div class="breakdown-row">
+        <div class="bd-dot" style="background:${colors[i]};box-shadow:0 0 5px ${colors[i]}60;"></div>
+        <div class="bd-name">${classes[i]}</div>
+        <div class="bd-bar-track"><div class="bd-bar-fill" style="background:${colors[i]};" data-pct="${pct}"></div></div>
+        <div class="bd-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+    requestAnimationFrame(() => setTimeout(() => {
+      bList.querySelectorAll('.bd-bar-fill').forEach((b,idx) => {
+        setTimeout(() => { b.style.width = b.dataset.pct + '%'; }, idx * 70);
+      });
+    }, 120));
+
+    // Metrics
+    document.getElementById('metric-mode').textContent = ({standard:'Standard',enhanced:'Enhanced',deep:'Deep Scan'})[r.mode] || r.mode;
+    document.getElementById('metric-time').textContent = r.inferenceTime;
+
+    // Panel dot + timestamp
+    document.getElementById('result-panel-dot').style.background = r.hasTumor ? 'var(--danger)' : 'var(--success)';
+    document.getElementById('result-panel-dot').style.boxShadow = r.hasTumor ? '0 0 6px var(--danger)' : '0 0 6px var(--success)';
+    document.getElementById('result-timestamp').textContent = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+    // Size canvas
+    setTimeout(() => {
+      const img = document.getElementById('scan-img');
+      canvas.width  = img.offsetWidth;
+      canvas.height = img.offsetHeight;
+    }, 200);
+  }
+
+  // ── Grad-CAM toggle ──
+  document.getElementById('toggle-heatmap').addEventListener('click', () => {
+    if (!currentResult) return;
+    const canvas = document.getElementById('heatmap-canvas');
+    const img = document.getElementById('scan-img');
+    if (!heatmapActive) {
+      canvas.width  = img.offsetWidth;
+      canvas.height = img.offsetHeight;
+      const imgEl = new Image();
+      imgEl.src = scanDataURL;
+      imgEl.onload = () => {
+        Heatmap.draw(canvas, imgEl, currentResult.heatX, currentResult.heatY);
+        canvas.style.opacity = '1'; canvas.style.transition = 'opacity 0.4s';
+      };
+      heatmapActive = true;
+      document.getElementById('toggle-heatmap').textContent = '✕ Hide Grad-CAM';
+      Toast.info('Grad-CAM heatmap applied — red = high activation');
+    } else {
+      canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+      canvas.style.opacity = '0';
+      heatmapActive = false;
+      document.getElementById('toggle-heatmap').textContent = '🔥 Show Grad-CAM';
+    }
+  });
+
+  // ── Voice ──
+  document.getElementById('voice-btn').addEventListener('click', () => {
+    if (!currentResult) { Toast.warn('Run analysis first'); return; }
+    const btn = document.getElementById('voice-btn');
+    if (Voice.isSpeaking()) {
+      Voice.stop(); btn.classList.remove('speaking'); return;
+    }
+    const text = Voice.buildResultText(currentResult);
+    Voice.speak(text,
+      () => btn.classList.add('speaking'),
+      () => btn.classList.remove('speaking')
+    );
+  });
+  document.getElementById('sidebar-voice-btn').addEventListener('click', () => document.getElementById('voice-btn').click());
+
+  // ── PDF ──
+  document.getElementById('pdf-btn').addEventListener('click', () => {
+    if (!currentResult) { Toast.warn('Run analysis first'); return; }
+    PDFReport.generate(currentResult, scanDataURL);
+  });
+  document.getElementById('sidebar-pdf-btn').addEventListener('click', () => document.getElementById('pdf-btn').click());
+
+  // ── New Scan ──
+  document.getElementById('new-scan-btn').addEventListener('click', () => {
+    clearFile(); showPanel('empty');
+    Voice.stop();
+    currentResult = null;
+  });
+
+  // ── Sidebar buttons ──
+  document.getElementById('sidebar-history-btn').addEventListener('click', () => {
+    document.getElementById('history-panel').scrollIntoView({behavior:'smooth'});
+  });
+
+  // ── Panel control ──
+  function showPanel(which) {
+    document.getElementById('result-empty').style.display   = 'none';
+    document.getElementById('result-loading').style.display = 'none';
+    document.getElementById('result-display').style.display = 'none';
+    if (which === 'empty')   document.getElementById('result-empty').style.display   = 'flex';
+    if (which === 'loading') document.getElementById('result-loading').style.display = 'flex';
+    if (which === 'result')  document.getElementById('result-display').style.display = 'block';
+  }
+
+  // ── Stats ──
+  function refreshStats() {
+    const s = History.getStats();
+    document.getElementById('stat-total').textContent = s.total;
+    document.getElementById('stat-tumor').textContent = s.tumorCount;
+    document.getElementById('stat-clear').textContent = s.noTumorCount;
+    document.getElementById('stat-conf').textContent  = s.avgConf > 0 ? s.avgConf + '%' : '—';
+    document.getElementById('history-count-badge').textContent = s.total;
+  }
+
+  // ── History table ──
+  function refreshHistory() {
+    const all = History.getAll();
+    const tbody = document.getElementById('history-tbody');
+    const empty = document.getElementById('history-empty');
+    const table = document.getElementById('history-table');
+    const classes = ['Glioma','Meningioma','Pituitary','No Tumor'];
+    const colors  = ['danger','warning','info','success'];
+
+    if (all.length === 0) { empty.style.display = 'block'; table.style.display = 'none'; return; }
+    empty.style.display = 'none'; table.style.display = 'table';
+
+    tbody.innerHTML = all.slice(0, 20).map((s, i) => `
+      <tr>
+        <td><span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);">#${i+1}</span></td>
+        <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.fileName || 'scan.jpg'}</td>
+        <td><span class="badge badge-${s.hasTumor ? 'danger' : 'success'}">${s.hasTumor ? s.diagClass : 'No Tumor'}</span></td>
+        <td><span style="font-family:var(--font-mono);">${Math.round(s.confidence*100)}%</span></td>
+        <td><span class="badge badge-cyan">${s.mode || 'standard'}</span></td>
+        <td><span style="font-family:var(--font-mono);font-size:0.72rem;">${s.inferenceTime || '—'}</span></td>
+        <td style="font-size:0.75rem;color:var(--text3);">${fmtDate(s.timestamp)}</td>
+      </tr>`).join('');
+  }
+
+  // ── Clear history ──
+  document.getElementById('clear-history-btn').addEventListener('click', () => {
+    if (!confirm('Clear all scan history?')) return;
+    localStorage.removeItem('ns_history');
+    refreshStats(); refreshHistory(); refreshCharts();
+    Toast.success('History cleared');
+  });
+
+  // ── Charts ──
+  function refreshCharts() {
+    const stats = History.getStats();
+    const all   = History.getAll();
+
+    // Donut
+    if (chartDonut) chartDonut.destroy();
+    chartDonut = Charts.doughnutChart(
+      document.getElementById('chart-donut'),
+      ['Glioma','Meningioma','Pituitary','No Tumor'],
+      [
+        stats.classes['Glioma']     || 0,
+        stats.classes['Meningioma'] || 0,
+        stats.classes['Pituitary']  || 0,
+        stats.classes['No Tumor']   || 0,
+      ],
+      ['rgba(248,113,113,0.8)','rgba(251,191,36,0.8)','rgba(129,140,248,0.8)','rgba(52,211,153,0.8)']
+    );
+
+    // Line chart: last 7 days
+    const days = [];
+    const counts = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const label = d.toLocaleDateString('en',{weekday:'short'});
+      days.push(label);
+      const dayStr = d.toDateString();
+      counts.push(all.filter(s => new Date(s.timestamp).toDateString() === dayStr).length);
+    }
+    if (chartLine) chartLine.destroy();
+    chartLine = Charts.lineChart(document.getElementById('chart-line'), days, counts, 'Scans');
+  }
+
+  // ── Init ──
+  showPanel('empty');
+  refreshStats();
+  refreshHistory();
+  refreshCharts();
+});
+</script>
+</body>
+</html>

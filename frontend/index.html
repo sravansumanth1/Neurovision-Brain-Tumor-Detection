@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NeuroScan AI — Brain Tumor Detection</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <style>
+    /* ── HERO ── */
+    .hero { min-height: calc(100vh - 62px); display: flex; align-items: center; position: relative; z-index: 1; padding: 5rem 2rem 4rem; }
+    .hero-inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px; margin-bottom: 1.5rem;
+      padding: 5px 14px 5px 8px; border-radius: 100px;
+      background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.2);
+      font-family: var(--font-mono); font-size: 0.65rem; color: var(--cyan);
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .hero-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse-dot 2s infinite; }
+    h1.hero-title {
+      font-family: var(--font-display); font-size: clamp(2.6rem, 5vw, 4.2rem);
+      font-weight: 800; line-height: 1.06; letter-spacing: -0.04em; margin-bottom: 1.2rem;
+    }
+    .hero-desc { font-size: 1rem; color: var(--text2); line-height: 1.8; max-width: 480px; margin-bottom: 2rem; }
+    .hero-cta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 2.5rem; }
+    .hero-trust { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+    .trust-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text3); }
+    .trust-item svg { width: 14px; height: 14px; color: var(--cyan); }
+
+    /* ── SCAN MOCKUP ── */
+    .hero-visual { position: relative; }
+    .scan-mockup {
+      background: var(--bg-card); border: 1px solid var(--border2);
+      border-radius: var(--r-xl); padding: 1.5rem;
+      box-shadow: 0 0 60px rgba(6,182,212,0.08);
+    }
+    .scan-mockup-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .scan-mockup-title { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; }
+    .scan-img-wrap {
+      background: #000; border-radius: var(--r-md); overflow: hidden; position: relative;
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    }
+    .scan-placeholder {
+      width: 100%; height: 100%; min-height: 220px;
+      display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+      background: radial-gradient(ellipse at center, #071a2e 0%, #020a15 100%);
+    }
+    .brain-svg { animation: brain-pulse 3s ease-in-out infinite; }
+    @keyframes brain-pulse { 0%,100%{opacity:0.6;transform:scale(1);} 50%{opacity:1;transform:scale(1.04);} }
+    .scan-sweep {
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: sweep 2.5s ease-in-out infinite;
+    }
+    @keyframes sweep { 0%{top:0;opacity:0;} 8%{opacity:1;} 92%{opacity:1;} 100%{top:100%;opacity:0;} }
+    .scan-grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(6,182,212,0.07) 1px,transparent 1px), linear-gradient(90deg,rgba(6,182,212,0.07) 1px,transparent 1px);
+      background-size: 28px 28px;
+    }
+    .scan-result-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.25);
+      border-radius: 100px; padding: 5px 12px; margin-top: 12px;
+      font-size: 0.78rem; color: var(--success); font-weight: 500;
+    }
+    .scan-result-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse-dot 1.5s infinite; }
+    .float-badge {
+      position: absolute; background: var(--bg-card2);
+      border: 1px solid var(--border2); border-radius: var(--r-md);
+      padding: 10px 14px; backdrop-filter: blur(10px);
+    }
+    .float-badge-1 { top: -18px; right: -20px; animation: floatBob 4s ease-in-out infinite; }
+    .float-badge-2 { bottom: 60px; left: -24px; animation: floatBob 5s ease-in-out infinite reverse; }
+    @keyframes floatBob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+    .float-badge-val { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--cyan2); }
+    .float-badge-lbl { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* ── FEATURES ── */
+    .features { max-width: 1100px; margin: 0 auto; padding: 5rem 2rem; position: relative; z-index: 1; }
+    .section-label { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--cyan); margin-bottom: 8px; }
+    .section-title { font-family: var(--font-display); font-size: clamp(1.8rem,3vw,2.5rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.5rem; }
+    .section-sub { font-size: 0.95rem; color: var(--text2); margin-bottom: 3rem; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 1.6rem;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .feature-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+    .feature-icon {
+      width: 46px; height: 46px; border-radius: var(--r-md);
+      background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.2);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+    }
+    .feature-icon svg { width: 22px; height: 22px; }
+    .feature-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    .feature-desc { font-size: 0.83rem; color: var(--text2); line-height: 1.7; }
+    .feature-tag { display: inline-block; margin-top: 10px; }
+
+    /* ── PIPELINE ── */
+    .pipeline { max-width: 1100px; margin: 0 auto; padding: 0 2rem 5rem; position: relative; z-index: 1; }
+    .pipeline-steps { display: flex; gap: 0; align-items: stretch; flex-wrap: wrap; margin-top: 2rem; }
+    .pipeline-step {
+      flex: 1; min-width: 160px;
+      background: var(--bg-card); border: 1px solid var(--border); border-left: none;
+      padding: 1.5rem; text-align: center; position: relative;
+      transition: background 0.3s;
+    }
+    .pipeline-step:first-child { border-left: 1px solid var(--border); border-radius: var(--r-md) 0 0 var(--r-md); }
+    .pipeline-step:last-child  { border-radius: 0 var(--r-md) var(--r-md) 0; }
+    .pipeline-step::after {
+      content: '›'; position: absolute; right: -10px; top: 50%; transform: translateY(-50%);
+      color: var(--cyan); font-size: 1.2rem; z-index: 1;
+    }
+    .pipeline-step:last-child::after { display: none; }
+    .step-num { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text3); margin-bottom: 8px; letter-spacing: 0.1em; }
+    .step-icon { font-size: 1.8rem; margin-bottom: 8px; }
+    .step-name { font-family: var(--font-display); font-size: 0.85rem; font-weight: 700; }
+    .step-desc { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
+
+    /* ── STATS BANNER ── */
+    .stats-banner { max-width: 1100px; margin: 0 auto; padding: 0 2rem 5rem; position: relative; z-index: 1; }
+    .stats-banner-inner {
+      background: linear-gradient(135deg, rgba(3,105,161,0.25), rgba(6,182,212,0.1));
+      border: 1px solid var(--border2); border-radius: var(--r-xl);
+      padding: 2.5rem; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem; text-align: center;
+    }
+    .banner-stat-val { font-family: var(--font-display); font-size: 2.5rem; font-weight: 800; }
+    .banner-stat-lbl { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+
+    /* ── FOOTER ── */
+    footer { position: relative; z-index: 1; padding: 2rem; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; max-width: 1100px; margin: 0 auto; }
+    .footer-left { font-size: 0.78rem; color: var(--text3); }
+    .footer-links { display: flex; gap: 1.5rem; }
+    .footer-links a { font-size: 0.78rem; color: var(--text3); text-decoration: none; transition: color 0.2s; }
+    .footer-links a:hover { color: var(--cyan); }
+
+    @media (max-width: 768px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 2.5rem; text-align: center; }
+      .hero-cta, .hero-trust { justify-content: center; }
+      .hero-desc { margin: 0 auto 2rem; }
+      .float-badge { display: none; }
+      .pipeline-steps { flex-direction: column; }
+      .pipeline-step { border-left: 1px solid var(--border) !important; border-top: none; border-radius: 0 !important; }
+      .pipeline-step:first-child { border-top: 1px solid var(--border); border-radius: var(--r-md) var(--r-md) 0 0 !important; }
+      .pipeline-step:last-child  { border-radius: 0 0 var(--r-md) var(--r-md) !important; }
+      .pipeline-step::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -12px; transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+<div class="ambient ambient-3"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+    </div>
+    Neuro<span class="accent">Scan</span>
+  </a>
+  <div class="navbar-nav" id="nav-links">
+    <a href="index.html" class="active">Home</a>
+    <a href="#features">Features</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </div>
+  <div class="navbar-right">
+    <div class="status-pill"><div class="dot"></div> AI Online</div>
+    <a href="login.html" class="btn btn-outline btn-sm">Login</a>
+    <a href="login.html" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="anim-fadeup">
+      <div class="hero-pill"><div class="dot"></div> AI-Powered Diagnostics · ResNet-50 CNN</div>
+      <h1 class="hero-title">Brain Tumor Detection <span class="gradient-text">Made Instant.</span></h1>
+      <p class="hero-desc">Upload an MRI scan and get an AI-powered analysis in under a second. Powered by a ResNet-50 CNN trained on 10,000+ validated brain MRI scans across four tumor classes.</p>
+      <div class="hero-cta">
+        <a href="login.html" class="btn btn-primary btn-lg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Analyze Your Scan
+        </a>
+        <a href="about.html" class="btn btn-ghost btn-lg">Learn More</a>
+      </div>
+      <div class="hero-trust">
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Privacy-first, runs locally</div>
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> 98.6% validation accuracy</div>
+        <div class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Under 1s inference</div>
+      </div>
+    </div>
+
+    <div class="hero-visual anim-fadeup delay-2">
+      <div class="float-badge float-badge-1">
+        <div class="float-badge-val">98.6%</div>
+        <div class="float-badge-lbl">Accuracy</div>
+      </div>
+      <div class="float-badge float-badge-2">
+        <div class="float-badge-val">0.3s</div>
+        <div class="float-badge-lbl">Inference</div>
+      </div>
+      <div class="scan-mockup">
+        <div class="scan-mockup-header">
+          <span class="scan-mockup-title">Live Analysis Preview</span>
+          <span class="badge badge-success"><span class="dot"></span> Processing</span>
+        </div>
+        <div class="scan-img-wrap">
+          <div class="scan-grid"></div>
+          <div class="scan-sweep"></div>
+          <div class="scan-placeholder">
+            <svg class="brain-svg" width="100" height="100" viewBox="0 0 64 64" fill="none">
+              <ellipse cx="32" cy="30" rx="22" ry="20" stroke="rgba(6,182,212,0.4)" stroke-width="1.5" fill="rgba(6,182,212,0.05)"/>
+              <path d="M20 20 Q18 14 24 12 Q30 10 32 16 Q34 10 40 12 Q46 14 44 20" stroke="rgba(6,182,212,0.5)" stroke-width="1.5" fill="none"/>
+              <path d="M20 30 Q16 26 18 22 M44 30 Q48 26 46 22" stroke="rgba(6,182,212,0.4)" stroke-width="1.5" fill="none"/>
+              <path d="M24 38 Q28 44 32 46 Q36 44 40 38" stroke="rgba(6,182,212,0.4)" stroke-width="1.5" fill="none"/>
+              <path d="M26 22 Q32 18 38 22 Q38 30 32 34 Q26 30 26 22Z" fill="rgba(248,113,113,0.15)" stroke="rgba(248,113,113,0.4)" stroke-width="1"/>
+              <circle cx="32" cy="28" r="3" fill="rgba(248,113,113,0.6)" stroke="rgba(248,113,113,0.8)" stroke-width="1"/>
+              <circle cx="32" cy="28" r="6" fill="none" stroke="rgba(248,113,113,0.3)" stroke-width="1" stroke-dasharray="3 2"/>
+            </svg>
+          </div>
+        </div>
+        <div class="scan-result-chip"><div class="dot"></div> Glioma detected · 94.2% confidence</div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-danger">Tumor Detected</span>
+          <span class="badge badge-info">ResNet-50</span>
+          <span class="badge badge-cyan">Grad-CAM Active</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BANNER -->
+<div class="stats-banner">
+  <div class="stats-banner-inner anim-fadeup delay-3">
+    <div><div class="banner-stat-val gradient-text">98.6%</div><div class="banner-stat-lbl">Model Accuracy</div></div>
+    <div><div class="banner-stat-val gradient-text">10K+</div><div class="banner-stat-lbl">Training Scans</div></div>
+    <div><div class="banner-stat-val gradient-text">4</div><div class="banner-stat-lbl">Tumor Classes</div></div>
+    <div><div class="banner-stat-val gradient-text">0.3s</div><div class="banner-stat-lbl">Inference Time</div></div>
+    <div><div class="banner-stat-val gradient-text">100%</div><div class="banner-stat-lbl">Private & Local</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-label">Capabilities</div>
+  <div class="section-title">Everything You Need</div>
+  <p class="section-sub">A complete AI diagnostic suite, built for research and medical education.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.8"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div>
+      <div class="feature-title">Drag & Drop Upload</div>
+      <div class="feature-desc">Instantly upload MRI scans via drag-and-drop or file picker. Supports PNG, JPG up to 10MB with live image preview.</div>
+      <span class="badge badge-cyan feature-tag">Upload</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+      <div class="feature-title">Grad-CAM Heatmap</div>
+      <div class="feature-desc">Visual saliency map highlighting the exact region the model focused on. Renders as a color-coded overlay directly on your scan.</div>
+      <span class="badge badge-danger feature-tag">Visualization</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--info)" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+      <div class="feature-title">Voice Explanation</div>
+      <div class="feature-desc">AI reads the diagnosis result aloud using natural speech synthesis — ideal for accessibility and hands-free operation.</div>
+      <span class="badge badge-info feature-tag">Accessibility</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+      <div class="feature-title">PDF Report Download</div>
+      <div class="feature-desc">Generate a complete clinical-style PDF report with diagnosis, confidence breakdown, scan image, and medical disclaimer.</div>
+      <span class="badge badge-success feature-tag">Reports</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div class="feature-title">Analytics Dashboard</div>
+      <div class="feature-desc">Track all past scans, view confidence trends, class distribution charts, and full scan history in one place.</div>
+      <span class="badge badge-warning feature-tag">Analytics</span>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+      <div class="feature-title">JWT Authentication</div>
+      <div class="feature-desc">Secure login with JWT token-based auth, role-based access control for users and admins, and persistent sessions.</div>
+      <span class="badge badge-cyan feature-tag">Security</span>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE -->
+<div class="pipeline">
+  <div class="section-label">Workflow</div>
+  <div class="section-title">How It Works</div>
+  <p class="section-sub">Four steps from upload to diagnosis.</p>
+  <div class="pipeline-steps">
+    <div class="pipeline-step"><div class="step-num">01</div><div class="step-icon">📤</div><div class="step-name">Upload Scan</div><div class="step-desc">Drag & drop MRI</div></div>
+    <div class="pipeline-step"><div class="step-num">02</div><div class="step-icon">⚡</div><div class="step-name">AI Analysis</div><div class="step-desc">ResNet-50 CNN</div></div>
+    <div class="pipeline-step"><div class="step-num">03</div><div class="step-icon">🧠</div><div class="step-name">Grad-CAM</div><div class="step-desc">Region highlight</div></div>
+    <div class="pipeline-step"><div class="step-num">04</div><div class="step-icon">📊</div><div class="step-name">Results</div><div class="step-desc">Download PDF</div></div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-left">&copy; 2025 NeuroScan AI Research Project</div>
+  <div class="footer-links">
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+    <a href="login.html">Login</a>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="js/shared.js"></script>
+<script>
+  // Redirect if already logged in
+  document.addEventListener('DOMContentLoaded', () => {
+    if (Auth.isValid()) {
+      const u = Auth.getUser();
+      document.querySelector('.navbar-right').innerHTML = `
+        <div class="status-pill"><div class="dot"></div> AI Online</div>
+        <a href="${u.role==='admin'?'admin.html':'dashboard.html'}" class="btn btn-primary btn-sm">Dashboard →</a>
+      `;
+    }
+  });
+</script>
+</body>
+</html>

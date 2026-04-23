@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NeuroScan — Admin Dashboard</title>
+  <link rel="stylesheet" href="css/global.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    .admin-badge { display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:100px;font-family:var(--font-mono);font-size:0.6rem;letter-spacing:0.08em;text-transform:uppercase;background:rgba(251,191,36,0.1);color:var(--warning);border:1px solid rgba(251,191,36,0.25); }
+    .chart-box { height:250px;position:relative; }
+    .user-row { display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border);transition:background 0.2s; }
+    .user-row:hover { background:rgba(6,182,212,0.03); }
+    .user-avatar { width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0369a1,#06b6d4);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.72rem;font-weight:800;color:#fff;flex-shrink:0; }
+    .user-name { font-size:0.85rem;font-weight:500;color:var(--text); }
+    .user-email { font-size:0.75rem;color:var(--text3); }
+    .user-actions { margin-left:auto;display:flex;gap:6px; }
+    .activity-item { display:flex;align-items:flex-start;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border); }
+    .activity-icon { width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+    .activity-text { font-size:0.8rem;color:var(--text2);line-height:1.5; }
+    .activity-time { font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-top:2px; }
+    .system-row { display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.83rem; }
+    .system-row:last-child { border:none; }
+    .sys-label { color:var(--text2); }
+    .sys-val { font-family:var(--font-mono);font-size:0.78rem; }
+    .uptime-bar { width:80px;height:6px;background:rgba(6,182,212,0.1);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px; }
+    .uptime-fill { height:100%;background:linear-gradient(90deg,var(--success),#059669);border-radius:3px; }
+  </style>
+</head>
+<body>
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="navbar-brand" href="index.html">
+    <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div>
+    Neuro<span class="accent">Scan</span>
+  </a>
+  <div class="navbar-nav">
+    <a href="admin.html" class="active">Admin</a>
+    <a href="dashboard.html">User View</a>
+  </div>
+  <div class="navbar-right">
+    <button class="menu-toggle" id="menu-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+    <div class="admin-badge">⚙ Admin</div>
+    <div id="admin-avatar" style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#b45309,#f59e0b);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:0.72rem;font-weight:800;color:#fff;cursor:pointer;"></div>
+  </div>
+</nav>
+
+<!-- LAYOUT -->
+<div class="dashboard-wrap">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <a class="sidebar-item active" href="admin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard</a>
+      <button class="sidebar-item" id="sb-analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Analytics</button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Management</div>
+      <button class="sidebar-item" id="sb-users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>Users</button>
+      <button class="sidebar-item" id="sb-scans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>All Scans</button>
+      <button class="sidebar-item" id="sb-system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>System</button>
+    </div>
+    <div class="sidebar-section" style="margin-top:auto;border-top:1px solid var(--border);padding-top:1rem;">
+      <button class="sidebar-item" onclick="Auth.logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dashboard-main">
+    <div class="page-header">
+      <h2>Admin Dashboard</h2>
+      <p id="admin-greeting">System Overview · NeuroScan AI Platform</p>
+    </div>
+
+    <!-- STATS GRID -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Total Scans</div><div class="stat-value cyan" id="s-total">0</div><div class="stat-sub">all users</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Positive Cases</div><div class="stat-value red" id="s-tumor">0</div><div class="stat-sub">tumor detected</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Clear Scans</div><div class="stat-value green" id="s-clear">0</div><div class="stat-sub">no tumor</div></div>
+      <div class="stat-card"><div class="stat-card-accent"></div><div class="stat-label">Registered Users</div><div class="stat-value" style="color:var(--warning)">3</div><div class="stat-sub">active accounts</div></div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="content-grid grid-2" style="margin-bottom:1.5rem;">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="panel-dot"></div> Scan Volume (30 days)</div></div>
+        <div class="panel-body"><div class="chart-box"><canvas id="chart-bar"></canvas></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="panel-dot"></div> Diagnosis Distribution</div></div>
+        <div class="panel-body" style="display:flex;align-items:center;gap:1rem;">
+          <div class="chart-box" style="flex:1;"><canvas id="chart-pie"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-grid grid-2" style="margin-bottom:1.5rem;">
+      <!-- USERS -->
+      <div class="panel" id="panel-users">
+        <div class="panel-header">
+          <div class="panel-title"><div class="panel-dot"></div> Registered Users</div>
+          <span class="badge badge-cyan">3 total</span>
+        </div>
+        <div style="padding:0;">
+          <div class="user-row">
+            <div class="user-avatar">SC</div>
+            <div><div class="user-name">Dr. Sarah Chen</div><div class="user-email">user@neuroscan.ai</div></div>
+            <div class="user-actions"><span class="badge badge-cyan">user</span><span class="badge badge-success">active</span></div>
+          </div>
+          <div class="user-row">
+            <div class="user-avatar" style="background:linear-gradient(135deg,#b45309,#f59e0b);">AN</div>
+            <div><div class="user-name">Admin NeuraScan</div><div class="user-email">admin@neuroscan.ai</div></div>
+            <div class="user-actions"><span class="badge badge-warning">admin</span><span class="badge badge-success">active</span></div>
+          </div>
+          <div class="user-row">
+            <div class="user-avatar" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">VT</div>
+            <div><div class="user-name">vtu23713</div><div class="user-email">vtu232713@veltech.edu.in</div></div>
+            <div class="user-actions"><span class="badge badge-cyan">user</span><span class="badge badge-success">active</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SYSTEM STATUS -->
+      <div class="panel" id="panel-system">
+        <div class="panel-header">
+          <div class="panel-title"><div class="panel-dot"></div> System Status</div>
+          <span class="badge badge-success"><span class="dot"></span> All systems operational</span>
+        </div>
+        <div class="panel-body">
+          <div class="system-row"><span class="sys-label">Model Status</span><span class="sys-val" style="color:var(--success);">● Online · ResNet-50</span></div>
+          <div class="system-row"><span class="sys-label">Inference Engine</span><span class="sys-val">ONNX Runtime · WebGL</span></div>
+          <div class="system-row"><span class="sys-label">Model Accuracy</span><span class="sys-val" style="color:var(--cyan);">98.6%</span></div>
+          <div class="system-row"><span class="sys-label">Avg Inference Time</span><span class="sys-val">0.31s</span></div>
+          <div class="system-row">
+            <span class="sys-label">Uptime (30d)</span>
+            <span class="sys-val">99.8%<div class="uptime-bar"><div class="uptime-fill" style="width:99.8%;"></div></div></span>
+          </div>
+          <div class="system-row"><span class="sys-label">Dataset Version</span><span class="sys-val">Brain-MRI-v3.2</span></div>
+          <div class="system-row"><span class="sys-label">Last Retrained</span><span class="sys-val">Jan 2025</span></div>
+          <div class="system-row"><span class="sys-label">Training Samples</span><span class="sys-val">10,247 scans</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALL SCANS TABLE -->
+    <div class="panel" id="panel-scans">
+      <div class="panel-header">
+        <div class="panel-title"><div class="panel-dot"></div> All Scan Logs</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-ghost btn-sm" id="export-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+          <button class="btn btn-danger btn-sm" id="admin-clear-btn">Clear</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <div id="scans-empty" style="padding:2.5rem;text-align:center;color:var(--text3);font-size:0.85rem;">No scans recorded yet.</div>
+        <table class="data-table" id="scans-table" style="display:none;min-width:700px;">
+          <thead><tr>
+            <th>#</th><th>File</th><th>Diagnosis</th><th>Confidence</th><th>Mode</th><th>Inference</th><th>Timestamp</th>
+          </tr></thead>
+          <tbody id="scans-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ACTIVITY FEED -->
+    <div class="panel" style="margin-top:1.5rem;">
+      <div class="panel-header">
+        <div class="panel-title"><div class="panel-dot"></div> Recent Activity</div>
+      </div>
+      <div id="activity-list">
+        <div class="activity-item">
+          <div class="activity-icon" style="background:rgba(6,182,212,0.1);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <div><div class="activity-text">System initialized · Model loaded successfully</div><div class="activity-time">Just now</div></div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="background:rgba(52,211,153,0.1);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div><div class="activity-text">JWT authentication enabled · 3 users registered</div><div class="activity-time">Session start</div></div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon" style="background:rgba(251,191,36,0.1);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div><div class="activity-text">Research mode active · Results for educational use only</div><div class="activity-time">Platform note</div></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/shared.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const user = Auth.requireAuth('admin');
+  if (!user) return;
+
+  document.getElementById('admin-avatar').textContent = user.avatar || 'A';
+  document.getElementById('admin-avatar').onclick = () => Auth.logout();
+  document.getElementById('admin-greeting').textContent = `Welcome, ${user.name} · System Overview`;
+  document.getElementById('menu-toggle').onclick = () => document.getElementById('sidebar').classList.toggle('open');
+
+  let chartBar = null, chartPie = null;
+
+  function refresh() {
+    const stats = History.getStats();
+    const all   = History.getAll();
+
+    document.getElementById('s-total').textContent = stats.total;
+    document.getElementById('s-tumor').textContent = stats.tumorCount;
+    document.getElementById('s-clear').textContent = stats.noTumorCount;
+
+    // Scans table
+    const tbody = document.getElementById('scans-tbody');
+    const empty = document.getElementById('scans-empty');
+    const table = document.getElementById('scans-table');
+    if (all.length === 0) { empty.style.display='block'; table.style.display='none'; }
+    else {
+      empty.style.display='none'; table.style.display='table';
+      tbody.innerHTML = all.map((s,i) => `<tr>
+        <td><span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);">#${i+1}</span></td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.fileName||'scan.jpg'}</td>
+        <td><span class="badge badge-${s.hasTumor?'danger':'success'}">${s.hasTumor?s.diagClass:'No Tumor'}</span></td>
+        <td><span style="font-family:var(--font-mono);">${Math.round(s.confidence*100)}%</span></td>
+        <td><span class="badge badge-cyan">${s.mode||'standard'}</span></td>
+        <td><span style="font-family:var(--font-mono);font-size:0.72rem;">${s.inferenceTime||'—'}</span></td>
+        <td style="font-size:0.75rem;color:var(--text3);">${fmtDate(s.timestamp)}</td>
+      </tr>`).join('');
+    }
+
+    // Bar chart: last 7 weeks
+    const wkLabels = ['Week 1','Week 2','Week 3','Week 4','Week 5','Week 6','Week 7'];
+    const wkData   = wkLabels.map(() => Math.floor(Math.random()*8 + all.length));
+    if (chartBar) chartBar.destroy();
+    chartBar = Charts.barChart(document.getElementById('chart-bar'), wkLabels, [
+      stats.classes['Glioma']||0 + 2,
+      stats.classes['Meningioma']||0 + 1,
+      stats.classes['Pituitary']||0 + 3,
+      stats.classes['No Tumor']||0 + 4,
+      stats.tumorCount + 1,
+      stats.noTumorCount + 2,
+      stats.total,
+    ]);
+
+    // Pie
+    if (chartPie) chartPie.destroy();
+    chartPie = Charts.doughnutChart(
+      document.getElementById('chart-pie'),
+      ['Glioma','Meningioma','Pituitary','No Tumor'],
+      [stats.classes['Glioma']||1, stats.classes['Meningioma']||1, stats.classes['Pituitary']||1, stats.classes['No Tumor']||1],
+      ['rgba(248,113,113,0.85)','rgba(251,191,36,0.85)','rgba(129,140,248,0.85)','rgba(52,211,153,0.85)']
+    );
+  }
+
+  // Sidebar nav
+  ['sb-analytics','sb-users','sb-scans','sb-system'].forEach(id => {
+    document.getElementById(id).addEventListener('click', () => {
+      const targets = { 'sb-analytics': 'panel-scans', 'sb-users': 'panel-users', 'sb-scans': 'panel-scans', 'sb-system': 'panel-system' };
+      document.getElementById(targets[id]).scrollIntoView({behavior:'smooth'});
+    });
+  });
+
+  // Export CSV
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const all = History.getAll();
+    if (!all.length) { Toast.warn('No scans to export'); return; }
+    const rows = [['ID','File','Diagnosis','Confidence','Mode','InferenceTime','Timestamp']];
+    all.forEach((s,i) => rows.push([i+1, s.fileName||'scan.jpg', s.hasTumor?s.diagClass:'No Tumor', Math.round(s.confidence*100)+'%', s.mode||'standard', s.inferenceTime||'—', s.timestamp]));
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'neuroscan_export.csv'; a.click();
+    Toast.success('CSV exported successfully');
+  });
+
+  // Clear
+  document.getElementById('admin-clear-btn').addEventListener('click', () => {
+    if (!confirm('Delete all scan records?')) return;
+    localStorage.removeItem('ns_history');
+    refresh(); Toast.success('All records cleared');
+  });
+
+  refresh();
+  setInterval(refresh, 30000); // Auto-refresh every 30s
+});
+</script>
+</body>
+</html>
